@@ -1,0 +1,1238 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Qontrolx · Horas Extras</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+/* ── TOKENS ──────────────────────────────────────────────── */
+:root {
+  --sidebar-bg:    #145530;
+  --sidebar-w:     240px;
+  --accent:        #1a6b3c;
+  --accent-light:  #e8f5ee;
+  --page-bg:       #f4f7f5;
+  --surface:       #ffffff;
+  --surface2:      #f0f5f2;
+  --border:        #d6e8dc;
+  --border2:       #b3d4bf;
+  --txt:           #0f2318;
+  --txt2:          #4a6b57;
+  --txt3:          #8aab96;
+  --pos-txt:       #1a6b3c;
+  --pos-bg:        #e8f5ee;
+  --neg-txt:       #c0392b;
+  --neg-bg:        #fdf0ee;
+  --neutral-acc:   #6b9fa8;
+  --count-acc:     #8a7ab3;
+  --r:             8px;
+  --font:          'Inter', sans-serif;
+  --mono:          'JetBrains Mono', monospace;
+}
+
+/* ── RESET ───────────────────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; }
+body {
+  font-family: var(--font);
+  background: var(--page-bg);
+  color: var(--txt);
+  overflow: hidden;
+  font-size: 14px;
+  -webkit-font-smoothing: antialiased;
+}
+button { font-family: inherit; cursor: pointer; }
+input  { font-family: inherit; }
+
+/* ── APP SHELL ───────────────────────────────────────────── */
+#app {
+  display: grid;
+  grid-template-columns: var(--sidebar-w) 1fr;
+  height: 100vh;
+}
+
+/* ── SIDEBAR ─────────────────────────────────────────────── */
+#sidebar {
+  background: var(--sidebar-bg);
+  color: #fff;
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  position: sticky;
+  top: 0;
+  overflow: hidden;
+}
+
+.sb-brand {
+  padding: 22px 20px 18px;
+  border-bottom: 1px solid rgba(255,255,255,.1);
+  flex-shrink: 0;
+}
+.sb-logo {
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: -.4px;
+}
+.sb-sub {
+  font-size: 10.5px;
+  color: rgba(255,255,255,.45);
+  margin-top: 2px;
+  letter-spacing: .6px;
+  text-transform: uppercase;
+}
+
+.sb-nav {
+  padding: 10px 10px;
+  flex: 1;
+}
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 9px 12px;
+  border-radius: var(--r);
+  cursor: pointer;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: rgba(255,255,255,.72);
+  transition: background .14s, color .14s;
+  margin-bottom: 1px;
+  user-select: none;
+}
+.nav-item:hover { background: rgba(255,255,255,.09); color: #fff; }
+.nav-item.active { background: rgba(255,255,255,.16); color: #fff; }
+.nav-icon { width: 17px; height: 17px; flex-shrink: 0; }
+
+.sb-footer {
+  padding: 14px 20px;
+  border-top: 1px solid rgba(255,255,255,.09);
+  font-size: 10.5px;
+  color: rgba(255,255,255,.28);
+  flex-shrink: 0;
+}
+
+/* ── MAIN COLUMN ─────────────────────────────────────────── */
+#main {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  overflow: hidden;
+  min-width: 0;
+}
+
+/* ── TOPBAR ──────────────────────────────────────────────── */
+#topbar {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  padding: 0 26px;
+  height: 58px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-shrink: 0;
+  position: relative;
+  z-index: 10;
+}
+.tb-nav {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.icon-btn {
+  width: 30px; height: 30px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  display: flex; align-items: center; justify-content: center;
+  color: var(--txt2);
+  transition: border-color .14s, color .14s, background .14s;
+}
+.icon-btn:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-light); }
+.tb-period {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--txt);
+  min-width: 200px;
+  text-align: center;
+  letter-spacing: -.2px;
+}
+.tb-actions { display: flex; align-items: center; gap: 8px; }
+
+.btn {
+  padding: 7px 13px;
+  border-radius: 7px;
+  font-size: 12.5px;
+  font-weight: 500;
+  border: none;
+  display: flex; align-items: center; gap: 5px;
+  transition: background .14s, color .14s, box-shadow .14s;
+  white-space: nowrap;
+}
+.btn-ghost {
+  background: var(--surface2);
+  color: var(--txt2);
+  border: 1px solid var(--border);
+}
+.btn-ghost:hover { background: var(--border); color: var(--txt); }
+.btn-primary {
+  background: var(--accent);
+  color: #fff;
+}
+.btn-primary:hover { background: #145530; box-shadow: 0 2px 8px rgba(26,107,60,.3); }
+
+/* ── SCROLL AREA ─────────────────────────────────────────── */
+#content {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 22px 26px 32px;
+  min-width: 0;
+}
+
+/* scrollbar */
+#content::-webkit-scrollbar { width: 6px; }
+#content::-webkit-scrollbar-track { background: transparent; }
+#content::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 3px; }
+
+/* ── VIEW VISIBILITY ─────────────────────────────────────── */
+.view { display: none; }
+.view.active { display: block; }
+
+/* ── KPI GRID ────────────────────────────────────────────── */
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+  margin-bottom: 22px;
+}
+.kpi-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--border2);
+  border-radius: 10px;
+  padding: 14px 16px 13px;
+}
+.kpi-card.pos { border-left-color: var(--pos-txt); }
+.kpi-card.neg { border-left-color: var(--neg-txt); }
+.kpi-card.net { border-left-color: var(--neutral-acc); }
+.kpi-card.cnt { border-left-color: var(--count-acc); }
+
+.kpi-label {
+  font-size: 10.5px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: .65px;
+  color: var(--txt3);
+  margin-bottom: 5px;
+}
+.kpi-val {
+  font-family: var(--mono);
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--txt);
+  line-height: 1;
+  letter-spacing: -.4px;
+}
+.kpi-sub {
+  font-size: 11px;
+  color: var(--txt3);
+  margin-top: 4px;
+}
+
+/* ── TABLE ───────────────────────────────────────────────── */
+.table-wrap {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow: hidden;
+}
+.table-cols { grid-template-columns: 48px 150px 90px 130px 1fr 140px; }
+
+.t-head {
+  display: grid;
+  padding: 0 16px;
+  border-bottom: 2px solid var(--border);
+  background: var(--surface2);
+}
+.t-head.table-cols { }
+.th {
+  padding: 10px 8px;
+  font-size: 10.5px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: .55px;
+  color: var(--txt3);
+}
+.th:first-child { padding-left: 0; }
+.th-right { text-align: right; }
+
+.t-row {
+  display: grid;
+  padding: 0 16px;
+  border-bottom: 1px solid var(--border);
+  align-items: center;
+  min-height: 50px;
+  transition: background .1s;
+}
+.t-row:last-child { border-bottom: none; }
+.t-row:not(.wknd):hover { background: #fafcfb; }
+
+.t-row.wknd {
+  opacity: .38;
+  pointer-events: none;
+  background: var(--surface2);
+}
+.t-row.row-err { background: #fff9f8; }
+
+.td { padding: 6px 8px; }
+.td:first-child { padding-left: 0; }
+.td-right { text-align: right; }
+
+.day-num {
+  font-family: var(--mono);
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--txt2);
+}
+.day-name {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--txt);
+  line-height: 1.3;
+}
+.day-tag {
+  display: inline-block;
+  font-size: 10px;
+  font-weight: 500;
+  color: var(--txt3);
+  background: var(--surface2);
+  border-radius: 3px;
+  padding: 1px 4px;
+  margin-top: 2px;
+}
+.base-time {
+  font-family: var(--mono);
+  font-size: 12.5px;
+  color: var(--txt2);
+}
+.time-input {
+  font-family: var(--mono);
+  font-size: 12.5px;
+  width: 114px;
+  padding: 5px 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--txt);
+  outline: none;
+  transition: border-color .15s, box-shadow .15s;
+}
+.time-input:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(26,107,60,.12);
+}
+.time-input.inp-err {
+  border-color: var(--neg-txt);
+  box-shadow: 0 0 0 3px rgba(192,57,43,.1);
+}
+.note-input {
+  font-size: 12px;
+  width: 100%;
+  padding: 4px 0;
+  border: none;
+  border-bottom: 1px solid transparent;
+  background: transparent;
+  color: var(--txt2);
+  outline: none;
+  transition: border-color .15s;
+}
+.note-input:focus { border-bottom-color: var(--border2); }
+.note-input::placeholder { color: var(--txt3); }
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: 20px;
+  font-family: var(--mono);
+  font-size: 11.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  letter-spacing: -.2px;
+}
+.badge-empty { background: var(--surface2); color: var(--txt3); font-weight: 400; }
+.badge-pos   { background: var(--pos-bg); color: var(--pos-txt); }
+.badge-neg   { background: var(--neg-bg); color: var(--neg-txt); }
+.badge-over  { background: #fde8e6; color: #a93226; outline: 2px solid rgba(231,76,60,.4); outline-offset: -1px; }
+
+/* ── DASHBOARD TOGGLE ────────────────────────────────────── */
+.dash-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 18px;
+}
+.mode-toggle {
+  display: flex;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 3px;
+  gap: 2px;
+}
+.toggle-btn {
+  padding: 5px 16px;
+  border-radius: 6px;
+  font-size: 12.5px;
+  font-weight: 500;
+  border: none;
+  background: transparent;
+  color: var(--txt2);
+  transition: background .14s, color .14s;
+}
+.toggle-btn.active { background: var(--accent); color: #fff; }
+
+/* ── CHART CARDS ─────────────────────────────────────────── */
+.charts-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  margin-bottom: 16px;
+}
+.chart-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 18px 20px;
+}
+.chart-card.full { grid-column: 1 / -1; }
+.chart-title {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: .55px;
+  color: var(--txt3);
+  margin-bottom: 14px;
+}
+.chart-wrap { position: relative; height: 210px; }
+.chart-wrap.tall { height: 240px; }
+
+/* ── GENERIC TABLE ───────────────────────────────────────── */
+.gen-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12.5px;
+}
+.gen-table thead th {
+  text-align: left;
+  padding: 8px 12px;
+  font-size: 10.5px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: .55px;
+  color: var(--txt3);
+  border-bottom: 1px solid var(--border);
+}
+.gen-table tbody td {
+  padding: 9px 12px;
+  border-bottom: 1px solid var(--border);
+  font-family: var(--mono);
+}
+.gen-table tbody td.label-col {
+  font-family: var(--font);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--txt);
+}
+.gen-table tbody tr:last-child td { border-bottom: none; }
+.col-pos { color: var(--pos-txt); }
+.col-neg { color: var(--neg-txt); }
+.col-muted { color: var(--txt2); }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- ══ SIDEBAR ══════════════════════════════════════════ -->
+  <aside id="sidebar">
+    <div class="sb-brand">
+      <div class="sb-logo">Qontrolx</div>
+      <div class="sb-sub">Gestión de Horas</div>
+    </div>
+    <nav class="sb-nav">
+      <div class="nav-item active" data-view="registro" onclick="switchView('registro')">
+        <svg class="nav-icon" viewBox="0 0 18 18" fill="none">
+          <rect x="2.5" y="2.5" width="13" height="13" rx="2" stroke="currentColor" stroke-width="1.4"/>
+          <line x1="5" y1="6.5" x2="13" y2="6.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+          <line x1="5" y1="9"   x2="13" y2="9"   stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+          <line x1="5" y1="11.5" x2="9.5" y2="11.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+        </svg>
+        Registro
+      </div>
+      <div class="nav-item" data-view="dashboard" onclick="switchView('dashboard')">
+        <svg class="nav-icon" viewBox="0 0 18 18" fill="none">
+          <rect x="2"  y="9"  width="4" height="7" rx="1" stroke="currentColor" stroke-width="1.4"/>
+          <rect x="7"  y="5"  width="4" height="11" rx="1" stroke="currentColor" stroke-width="1.4"/>
+          <rect x="12" y="2"  width="4" height="14" rx="1" stroke="currentColor" stroke-width="1.4"/>
+        </svg>
+        Dashboard
+      </div>
+    </nav>
+    <div class="sb-footer">Qontrolx · 2026</div>
+  </aside>
+
+  <!-- ══ MAIN ═════════════════════════════════════════════ -->
+  <div id="main">
+
+    <!-- TOPBAR -->
+    <header id="topbar">
+      <div class="tb-nav">
+        <button class="icon-btn" onclick="navigate(-1)" title="Mes anterior">
+          <svg width="13" height="13" viewBox="0 0 13 13" fill="none"><path d="M8.5 10.5L4.5 6.5L8.5 2.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <span class="tb-period" id="period-label">—</span>
+        <button class="icon-btn" onclick="navigate(1)" title="Mes siguiente">
+          <svg width="13" height="13" viewBox="0 0 13 13" fill="none"><path d="M4.5 2.5L8.5 6.5L4.5 10.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+      </div>
+      <div class="tb-actions">
+        <button class="btn btn-ghost" onclick="exportCSV()">
+          <svg width="13" height="13" viewBox="0 0 13 13" fill="none"><path d="M6.5 1v7M4 5.5l2.5 2.5L9 5.5M1.5 9.5v1.5a1 1 0 001 1h9a1 1 0 001-1V9.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          Exportar CSV
+        </button>
+      </div>
+    </header>
+
+    <!-- CONTENT -->
+    <main id="content">
+
+      <!-- ── REGISTRO VIEW ───────────────────────────────── -->
+      <section id="registro-view" class="view active">
+
+        <div class="kpi-grid">
+          <div class="kpi-card pos">
+            <div class="kpi-label">Horas extras</div>
+            <div class="kpi-val" id="kpi-extra">0 h 00 m</div>
+            <div class="kpi-sub">Tiempo acumulado</div>
+          </div>
+          <div class="kpi-card neg">
+            <div class="kpi-label">Anticipadas</div>
+            <div class="kpi-val" id="kpi-early">0 h 00 m</div>
+            <div class="kpi-sub">Tiempo adelantado</div>
+          </div>
+          <div class="kpi-card net">
+            <div class="kpi-label">Saldo neto</div>
+            <div class="kpi-val" id="kpi-net">0 h 00 m</div>
+            <div class="kpi-sub">Balance del mes</div>
+          </div>
+          <div class="kpi-card cnt">
+            <div class="kpi-label">Días registrados</div>
+            <div class="kpi-val" id="kpi-days">0</div>
+            <div class="kpi-sub">De <span id="kpi-work">0</span> laborables</div>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <div class="t-head table-cols" style="display:grid">
+            <div class="th">#</div>
+            <div class="th">Día</div>
+            <div class="th">Base</div>
+            <div class="th">Salida real</div>
+            <div class="th">Observación</div>
+            <div class="th th-right">Diferencia</div>
+          </div>
+          <div id="table-body"></div>
+        </div>
+
+      </section>
+
+      <!-- ── DASHBOARD VIEW ─────────────────────────────── -->
+      <section id="dashboard-view" class="view">
+
+        <div class="dash-bar">
+          <div class="mode-toggle">
+            <button class="toggle-btn active" id="btn-monthly" onclick="setDashMode('monthly')">Mensual</button>
+            <button class="toggle-btn"        id="btn-annual"  onclick="setDashMode('annual')">Anual</button>
+          </div>
+        </div>
+
+        <div class="kpi-grid" id="dash-kpis"></div>
+
+        <!-- Monthly charts -->
+        <div id="dash-monthly">
+          <div class="charts-grid">
+            <div class="chart-card">
+              <div class="chart-title">Diferencia diaria — minutos</div>
+              <div class="chart-wrap"><canvas id="c-daily"></canvas></div>
+            </div>
+            <div class="chart-card">
+              <div class="chart-title">Distribución de días</div>
+              <div class="chart-wrap"><canvas id="c-donut"></canvas></div>
+            </div>
+            <div class="chart-card full">
+              <div class="chart-title">Resumen por semana</div>
+              <table class="gen-table">
+                <thead><tr><th>Semana</th><th>Días reg.</th><th>Extras</th><th>Anticipadas</th><th>Saldo</th></tr></thead>
+                <tbody id="weekly-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- Annual charts -->
+        <div id="dash-annual" style="display:none">
+          <div class="charts-grid">
+            <div class="chart-card full">
+              <div class="chart-title">Saldo neto mensual — horas</div>
+              <div class="chart-wrap tall"><canvas id="c-annual"></canvas></div>
+            </div>
+            <div class="chart-card full">
+              <div class="chart-title">Detalle anual por mes</div>
+              <table class="gen-table">
+                <thead><tr><th>Mes</th><th>Días reg.</th><th>Extras</th><th>Anticipadas</th><th>Saldo neto</th></tr></thead>
+                <tbody id="annual-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+      </section>
+    </main>
+  </div>
+</div>
+
+<!-- ══ APP SCRIPT ═════════════════════════════════════════════ -->
+<script>
+'use strict';
+
+/* ── CONSTANTS ────────────────────────────────────────────── */
+const APP_KEY = 'qontrolx_v1';
+const MONTHS = ['Enero','Febrero','Marzo','Abril','Mayo','Junio',
+                'Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+const DAYS   = ['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];
+
+/* ── STATE ────────────────────────────────────────────────── */
+let state = { times: {}, notes: {} };
+
+(function loadState() {
+  try {
+    const raw = localStorage.getItem(APP_KEY);
+    if (raw) {
+      const p = JSON.parse(raw);
+      state.times = Object.assign({}, p.times || {});
+      state.notes = Object.assign({}, p.notes || {});
+    }
+  } catch(e) { /* fallback to memory */ }
+})();
+
+function persist() {
+  try { localStorage.setItem(APP_KEY, JSON.stringify(state)); } catch(e) {}
+}
+
+/* ── NAV STATE ────────────────────────────────────────────── */
+const now = new Date();
+let view       = 'registro';
+let regYear    = now.getFullYear();
+let regMonth   = now.getMonth();   // 0-based
+let dashMode   = 'monthly';
+let dashYear   = now.getFullYear();
+let dashMonth  = now.getMonth();
+
+let cDaily = null, cDonut = null, cAnnual = null;
+
+/* ── DATE HELPERS ─────────────────────────────────────────── */
+function isWknd(d)    { const w = d.getDay(); return w === 0 || w === 6; }
+function isFri(d)     { return d.getDay() === 5; }
+function baseTime(d)  { return isFri(d) ? '15:28' : '17:08'; }
+function daysInMonth(y, m) { return new Date(y, m + 1, 0).getDate(); }
+function dateKey(y, m, d)  {
+  return `${y}-${String(m+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+}
+function toMins(t) {
+  const [h, m] = t.split(':').map(Number);
+  return h * 60 + m;
+}
+function fmtDiff(mins) {
+  const abs = Math.abs(mins);
+  const h = Math.floor(abs / 60);
+  const m = abs % 60;
+  const s = mins >= 0 ? '+' : '−';
+  return `${s}${h} h ${String(m).padStart(2,'0')} m`;
+}
+function fmtAbs(mins) {
+  const abs = Math.abs(mins);
+  return `${Math.floor(abs/60)} h ${String(abs%60).padStart(2,'0')} m`;
+}
+
+/* ── VIEW SWITCHING ───────────────────────────────────────── */
+function switchView(v) {
+  view = v;
+  document.querySelectorAll('.nav-item').forEach(el =>
+    el.classList.toggle('active', el.dataset.view === v));
+  document.getElementById('registro-view').classList.toggle('active', v === 'registro');
+  document.getElementById('dashboard-view').classList.toggle('active', v === 'dashboard');
+  if (v === 'dashboard') {
+    dashMonth = regMonth;
+    dashYear  = regYear;
+    renderDashboard();
+  }
+  refreshPeriod();
+}
+
+/* ── NAVIGATION ───────────────────────────────────────────── */
+function navigate(dir) {
+  if (view === 'registro') {
+    regMonth += dir;
+    if (regMonth < 0)  { regMonth = 11; regYear--; }
+    if (regMonth > 11) { regMonth = 0;  regYear++; }
+    renderTable();
+    calcTotals();
+  } else {
+    if (dashMode === 'monthly') {
+      dashMonth += dir;
+      if (dashMonth < 0)  { dashMonth = 11; dashYear--; }
+      if (dashMonth > 11) { dashMonth = 0;  dashYear++; }
+    } else {
+      dashYear += dir;
+    }
+    renderDashboard();
+  }
+  refreshPeriod();
+}
+
+function refreshPeriod() {
+  const el = document.getElementById('period-label');
+  if (view === 'registro') {
+    el.textContent = `${MONTHS[regMonth]} ${regYear}`;
+  } else if (dashMode === 'monthly') {
+    el.textContent = `${MONTHS[dashMonth]} ${dashYear}`;
+  } else {
+    el.textContent = String(dashYear);
+  }
+}
+
+/* ── TABLE RENDERING (once per navigation) ────────────────── */
+function renderTable() {
+  const body = document.getElementById('table-body');
+  body.innerHTML = '';
+  const days = daysInMonth(regYear, regMonth);
+
+  for (let d = 1; d <= days; d++) {
+    const date = new Date(regYear, regMonth, d);
+    const key  = dateKey(regYear, regMonth, d);
+    const wknd = isWknd(date);
+    const base = baseTime(date);
+    const savedT = state.times[key] || '';
+    const savedN = state.notes[key] || '';
+
+    const row = document.createElement('div');
+    row.className = 't-row table-cols' + (wknd ? ' wknd' : '');
+    row.style.display = 'grid';
+    row.dataset.key = key;
+
+    /* 1 – day number */
+    const c1 = document.createElement('div');
+    c1.className = 'td';
+    c1.innerHTML = `<span class="day-num">${String(d).padStart(2,'0')}</span>`;
+
+    /* 2 – day name */
+    const c2 = document.createElement('div');
+    c2.className = 'td';
+    c2.innerHTML = `<span class="day-name">${DAYS[date.getDay()]}${isFri(date) && !wknd ? '<span class="day-tag">Vie</span>' : ''}</span>`;
+
+    /* 3 – base time */
+    const c3 = document.createElement('div');
+    c3.className = 'td';
+    c3.innerHTML = `<span class="base-time">${base}</span>`;
+
+    /* 4 – time input */
+    const c4 = document.createElement('div');
+    c4.className = 'td';
+    if (!wknd) {
+      const inp = document.createElement('input');
+      inp.type  = 'time';
+      inp.className = 'time-input';
+      inp.id    = `ti-${key}`;
+      inp.value = savedT;
+      inp.addEventListener('input', function() { onTimeInput(key, base, this); });
+      c4.appendChild(inp);
+    }
+
+    /* 5 – note */
+    const c5 = document.createElement('div');
+    c5.className = 'td';
+    if (!wknd) {
+      const ni = document.createElement('input');
+      ni.type  = 'text';
+      ni.className = 'note-input';
+      ni.placeholder = 'Añadir nota…';
+      ni.value = savedN;
+      ni.addEventListener('input', function() { onNoteInput(key, this.value); });
+      c5.appendChild(ni);
+    }
+
+    /* 6 – badge */
+    const c6 = document.createElement('div');
+    c6.className = 'td td-right';
+    const badge = document.createElement('span');
+    badge.id = `bd-${key}`;
+    badge.className = 'badge badge-empty';
+    badge.textContent = '—';
+    c6.appendChild(badge);
+
+    row.appendChild(c1);
+    row.appendChild(c2);
+    row.appendChild(c3);
+    row.appendChild(c4);
+    row.appendChild(c5);
+    row.appendChild(c6);
+    body.appendChild(row);
+
+    if (savedT && !wknd) refreshBadge(key, base, savedT);
+  }
+}
+
+/* ── INPUT HANDLERS (no DOM rebuild) ─────────────────────── */
+function onTimeInput(key, base, inp) {
+  const val = inp.value;
+  if (val) state.times[key] = val;
+  else     delete state.times[key];
+  persist();
+  refreshBadge(key, base, val);
+  calcTotals();
+}
+
+function onNoteInput(key, val) {
+  if (val) state.notes[key] = val;
+  else     delete state.notes[key];
+  persist();
+}
+
+function refreshBadge(key, base, actual) {
+  const badge = document.getElementById(`bd-${key}`);
+  const inp   = document.getElementById(`ti-${key}`);
+  if (!badge) return;
+  const row = badge.closest('.t-row');
+
+  if (!actual) {
+    badge.className   = 'badge badge-empty';
+    badge.textContent = '—';
+    inp && inp.classList.remove('inp-err');
+    row && row.classList.remove('row-err');
+    return;
+  }
+
+  const diff  = toMins(actual) - toMins(base);
+  const over  = Math.abs(diff) > 120;
+  badge.textContent = fmtDiff(diff);
+  badge.className   = 'badge ' + (over ? 'badge-over' : diff >= 0 ? 'badge-pos' : 'badge-neg');
+  inp  && inp.classList.toggle('inp-err', over);
+  row  && row.classList.toggle('row-err', over);
+}
+
+/* ── KPI TOTALS ───────────────────────────────────────────── */
+function calcTotals() {
+  const days = daysInMonth(regYear, regMonth);
+  let xtra = 0, early = 0, reg = 0, work = 0;
+
+  for (let d = 1; d <= days; d++) {
+    const date = new Date(regYear, regMonth, d);
+    if (isWknd(date)) continue;
+    work++;
+    const key    = dateKey(regYear, regMonth, d);
+    const actual = state.times[key];
+    if (!actual) continue;
+    reg++;
+    const diff = toMins(actual) - toMins(baseTime(date));
+    if (diff > 0) xtra  += diff;
+    else          early += Math.abs(diff);
+  }
+
+  const net = xtra - early;
+  document.getElementById('kpi-extra').textContent = fmtAbs(xtra);
+  document.getElementById('kpi-early').textContent = fmtAbs(early);
+  const netEl = document.getElementById('kpi-net');
+  netEl.textContent = (net >= 0 ? '+' : '−') + fmtAbs(Math.abs(net));
+  netEl.style.color = net >= 0 ? 'var(--pos-txt)' : 'var(--neg-txt)';
+  document.getElementById('kpi-days').textContent = reg;
+  document.getElementById('kpi-work').textContent = work;
+}
+
+/* ── CSV EXPORT ───────────────────────────────────────────── */
+function exportCSV() {
+  const rows = [['fecha','dia','salida_base','salida_real','diferencia_min','observacion']];
+  const days = daysInMonth(regYear, regMonth);
+  for (let d = 1; d <= days; d++) {
+    const date = new Date(regYear, regMonth, d);
+    if (isWknd(date)) continue;
+    const key    = dateKey(regYear, regMonth, d);
+    const base   = baseTime(date);
+    const actual = state.times[key] || '';
+    const diff   = actual ? (toMins(actual) - toMins(base)) : '';
+    const note   = (state.notes[key] || '').replace(/"/g, '""');
+    rows.push([key, DAYS[date.getDay()], base, actual, diff, `"${note}"`]);
+  }
+  const csv  = rows.map(r => r.join(',')).join('\n');
+  const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8;' });
+  const url  = URL.createObjectURL(blob);
+  const a    = document.createElement('a');
+  a.href     = url;
+  a.download = `qontrolx_${regYear}_${String(regMonth+1).padStart(2,'0')}.csv`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+/* ── DASHBOARD MODE ───────────────────────────────────────── */
+function setDashMode(mode) {
+  dashMode = mode;
+  document.getElementById('btn-monthly').classList.toggle('active', mode === 'monthly');
+  document.getElementById('btn-annual').classList.toggle('active',  mode === 'annual');
+  document.getElementById('dash-monthly').style.display = mode === 'monthly' ? 'block' : 'none';
+  document.getElementById('dash-annual').style.display  = mode === 'annual'  ? 'block' : 'none';
+  refreshPeriod();
+  renderDashboard();
+}
+
+/* ── MONTH DATA HELPER ────────────────────────────────────── */
+function monthData(y, m) {
+  const out = [];
+  const days = daysInMonth(y, m);
+  for (let d = 1; d <= days; d++) {
+    const date = new Date(y, m, d);
+    if (isWknd(date)) continue;
+    const key    = dateKey(y, m, d);
+    const actual = state.times[key] || null;
+    const base   = baseTime(date);
+    const diff   = actual ? (toMins(actual) - toMins(base)) : null;
+    out.push({ d, key, date, base, actual, diff });
+  }
+  return out;
+}
+
+/* ── WEEK NUMBER ──────────────────────────────────────────── */
+function weekNum(date) {
+  const d = new Date(date);
+  d.setHours(0,0,0,0);
+  d.setDate(d.getDate() + 4 - (d.getDay() || 7));
+  const y = new Date(d.getFullYear(), 0, 1);
+  return Math.ceil(((d - y) / 86400000 + 1) / 7);
+}
+
+/* ── DASHBOARD RENDER ─────────────────────────────────────── */
+function renderDashboard() {
+  dashMode === 'monthly' ? renderMonthly() : renderAnnual();
+}
+
+/* Chart.js defaults */
+const chartFont  = { family: "'JetBrains Mono', monospace", size: 11 };
+const chartColor = '#8aab96';
+const gridColor  = '#e4eee7';
+
+function renderMonthly() {
+  const data = monthData(dashYear, dashMonth);
+  const reg  = data.filter(r => r.diff !== null);
+  let xtra = 0, early = 0;
+  reg.forEach(r => { if (r.diff > 0) xtra += r.diff; else if (r.diff < 0) early += Math.abs(r.diff); });
+  const net      = xtra - early;
+  const xDays    = reg.filter(r => r.diff > 0).length;
+  const eDays    = reg.filter(r => r.diff < 0).length;
+  const onTime   = reg.filter(r => r.diff === 0).length;
+  const noReg    = data.length - reg.length;
+
+  /* KPIs */
+  document.getElementById('dash-kpis').innerHTML = `
+    <div class="kpi-card pos">
+      <div class="kpi-label">Horas extras</div>
+      <div class="kpi-val">${fmtAbs(xtra)}</div>
+      <div class="kpi-sub">${xDays} días con extra</div>
+    </div>
+    <div class="kpi-card neg">
+      <div class="kpi-label">Anticipadas</div>
+      <div class="kpi-val">${fmtAbs(early)}</div>
+      <div class="kpi-sub">${eDays} días anticipados</div>
+    </div>
+    <div class="kpi-card net">
+      <div class="kpi-label">Saldo neto</div>
+      <div class="kpi-val" style="color:${net >= 0 ? 'var(--pos-txt)' : 'var(--neg-txt)'}">${(net >= 0 ? '+' : '−') + fmtAbs(Math.abs(net))}</div>
+      <div class="kpi-sub">Balance mensual</div>
+    </div>
+    <div class="kpi-card cnt">
+      <div class="kpi-label">Registrados</div>
+      <div class="kpi-val">${reg.length}</div>
+      <div class="kpi-sub">De ${data.length} laborables</div>
+    </div>
+  `;
+
+  /* Bar chart – daily diff */
+  const bLabels = reg.map(r => String(r.d));
+  const bData   = reg.map(r => r.diff);
+  const bBg     = bData.map(v => v >= 0 ? 'rgba(26,107,60,.65)' : 'rgba(192,57,43,.65)');
+  const bBorder = bData.map(v => v >= 0 ? '#1a6b3c' : '#c0392b');
+
+  if (cDaily) cDaily.destroy();
+  cDaily = new Chart(document.getElementById('c-daily'), {
+    type: 'bar',
+    data: {
+      labels: bLabels,
+      datasets: [{ data: bData, backgroundColor: bBg, borderColor: bBorder,
+                   borderWidth: 1, borderRadius: 3 }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false }, tooltip: {
+        callbacks: { label: ctx => fmtDiff(ctx.raw) }
+      }},
+      scales: {
+        y: { grid: { color: gridColor }, ticks: { font: chartFont, color: chartColor },
+             border: { color: gridColor } },
+        x: { grid: { display: false }, ticks: { font: chartFont, color: chartColor },
+             border: { color: gridColor } }
+      }
+    }
+  });
+
+  /* Donut */
+  if (cDonut) cDonut.destroy();
+  cDonut = new Chart(document.getElementById('c-donut'), {
+    type: 'doughnut',
+    data: {
+      labels: ['Con extra', 'Anticipados', 'Exactos', 'Sin registrar'],
+      datasets: [{
+        data: [xDays, eDays, onTime, noReg],
+        backgroundColor: ['#1a6b3c', '#c0392b', '#6b9fa8', '#d6e8dc'],
+        borderWidth: 2, borderColor: '#fff'
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: { position: 'right',
+          labels: { font: { family: "'Inter', sans-serif", size: 12 },
+                    color: '#4a6b57', padding: 14, usePointStyle: true } }
+      }
+    }
+  });
+
+  /* Weekly table */
+  const weekMap = new Map();
+  data.forEach(r => {
+    const wk = weekNum(r.date);
+    if (!weekMap.has(wk)) weekMap.set(wk, []);
+    weekMap.get(wk).push(r);
+  });
+  const tbody = document.getElementById('weekly-tbody');
+  tbody.innerHTML = '';
+  let wIdx = 1;
+  weekMap.forEach(rows => {
+    const regR = rows.filter(r => r.diff !== null);
+    let wx = 0, we = 0;
+    regR.forEach(r => { if (r.diff > 0) wx += r.diff; else if (r.diff < 0) we += Math.abs(r.diff); });
+    const wn = wx - we;
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td class="label-col">Semana ${wIdx++}</td>
+      <td class="col-muted">${regR.length} / ${rows.length}</td>
+      <td class="col-pos">+${fmtAbs(wx)}</td>
+      <td class="col-neg">−${fmtAbs(we)}</td>
+      <td style="color:${wn >= 0 ? 'var(--pos-txt)' : 'var(--neg-txt)'}">${(wn >= 0 ? '+' : '−') + fmtAbs(Math.abs(wn))}</td>
+    `;
+    tbody.appendChild(tr);
+  });
+}
+
+function renderAnnual() {
+  const months = [];
+  for (let m = 0; m < 12; m++) {
+    const data = monthData(dashYear, m);
+    let xtra = 0, early = 0, reg = 0;
+    data.forEach(r => {
+      if (r.diff === null) return;
+      reg++;
+      if (r.diff > 0) xtra  += r.diff;
+      else if (r.diff < 0) early += Math.abs(r.diff);
+    });
+    months.push({ m, xtra, early, net: xtra - early, reg, total: data.length });
+  }
+
+  const totX = months.reduce((s, m) => s + m.xtra,  0);
+  const totE = months.reduce((s, m) => s + m.early, 0);
+  const totN = totX - totE;
+  const totR = months.reduce((s, m) => s + m.reg,   0);
+
+  document.getElementById('dash-kpis').innerHTML = `
+    <div class="kpi-card pos">
+      <div class="kpi-label">Total extras</div>
+      <div class="kpi-val">${fmtAbs(totX)}</div>
+      <div class="kpi-sub">Acumulado ${dashYear}</div>
+    </div>
+    <div class="kpi-card neg">
+      <div class="kpi-label">Total anticipadas</div>
+      <div class="kpi-val">${fmtAbs(totE)}</div>
+      <div class="kpi-sub">Acumulado ${dashYear}</div>
+    </div>
+    <div class="kpi-card net">
+      <div class="kpi-label">Saldo neto anual</div>
+      <div class="kpi-val" style="color:${totN >= 0 ? 'var(--pos-txt)' : 'var(--neg-txt)'}">${(totN >= 0 ? '+' : '−') + fmtAbs(Math.abs(totN))}</div>
+      <div class="kpi-sub">Balance ${dashYear}</div>
+    </div>
+    <div class="kpi-card cnt">
+      <div class="kpi-label">Días registrados</div>
+      <div class="kpi-val">${totR}</div>
+      <div class="kpi-sub">En todo el año</div>
+    </div>
+  `;
+
+  /* Annual bar */
+  const aNet    = months.map(m => +(m.net / 60).toFixed(2));
+  const aBg     = aNet.map(v => v >= 0 ? 'rgba(26,107,60,.65)' : 'rgba(192,57,43,.65)');
+  const aBorder = aNet.map(v => v >= 0 ? '#1a6b3c' : '#c0392b');
+
+  if (cAnnual) cAnnual.destroy();
+  cAnnual = new Chart(document.getElementById('c-annual'), {
+    type: 'bar',
+    data: {
+      labels: MONTHS.map(s => s.slice(0,3)),
+      datasets: [{ data: aNet, backgroundColor: aBg, borderColor: aBorder,
+                   borderWidth: 1, borderRadius: 3 }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false }, tooltip: {
+        callbacks: { label: ctx => (ctx.raw >= 0 ? '+' : '') + ctx.raw + ' h' }
+      }},
+      scales: {
+        y: { grid: { color: gridColor }, ticks: { font: chartFont, color: chartColor,
+             callback: v => v + ' h' }, border: { color: gridColor } },
+        x: { grid: { display: false }, ticks: { font: chartFont, color: chartColor },
+             border: { color: gridColor } }
+      }
+    }
+  });
+
+  /* Annual table */
+  const tbody = document.getElementById('annual-tbody');
+  tbody.innerHTML = '';
+  months.forEach(m => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td class="label-col">${MONTHS[m.m]}</td>
+      <td class="col-muted">${m.reg} / ${m.total}</td>
+      <td class="col-pos">+${fmtAbs(m.xtra)}</td>
+      <td class="col-neg">−${fmtAbs(m.early)}</td>
+      <td style="color:${m.net >= 0 ? 'var(--pos-txt)' : 'var(--neg-txt)'}">${(m.net >= 0 ? '+' : '−') + fmtAbs(Math.abs(m.net))}</td>
+    `;
+    tbody.appendChild(tr);
+  });
+}
+
+/* ── TWEAKS PANEL ─────────────────────────────────────────── */
+const TWEAK_DEFAULTS = /*EDITMODE-BEGIN*/{
+  "accentColor": "#1a6b3c",
+  "sidebarColor": "#145530",
+  "compactRows": true,
+  "showFriTag": true
+}/*EDITMODE-END*/;
+
+let tweaks = Object.assign({}, TWEAK_DEFAULTS);
+let tweakPanel = null;
+
+function applyTweaks(t) {
+  document.documentElement.style.setProperty('--accent',      t.accentColor);
+  document.documentElement.style.setProperty('--accent-light',
+    t.accentColor + '22');
+  document.documentElement.style.setProperty('--sidebar-bg',  t.sidebarColor);
+  document.documentElement.style.setProperty('--pos-txt',     t.accentColor);
+  document.documentElement.style.setProperty('--pos-bg',      t.accentColor + '18');
+  const rows = document.querySelectorAll('.t-row:not(.wknd)');
+  rows.forEach(r => r.style.minHeight = t.compactRows ? '42px' : '50px');
+  // show/hide Vie tags
+  document.querySelectorAll('.day-tag').forEach(el =>
+    el.style.display = t.showFriTag ? '' : 'none');
+}
+
+function buildTweakPanel() {
+  if (tweakPanel) return;
+  tweakPanel = document.createElement('div');
+  tweakPanel.id = 'tweak-panel';
+  tweakPanel.style.cssText = `
+    position:fixed;bottom:20px;right:20px;z-index:999;
+    background:#fff;border:1px solid #d6e8dc;border-radius:12px;
+    box-shadow:0 8px 32px rgba(15,35,24,.12);
+    padding:16px 18px 14px;width:240px;font-family:'Inter',sans-serif;
+    font-size:13px;color:#0f2318;
+  `;
+  tweakPanel.innerHTML = `
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
+      <span style="font-weight:600;font-size:13px">Tweaks</span>
+      <button id="tweak-close" style="background:none;border:none;cursor:pointer;color:#8aab96;font-size:18px;line-height:1;padding:0 2px">×</button>
+    </div>
+    <label style="display:block;margin-bottom:10px">
+      <span style="display:block;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.5px;color:#8aab96;margin-bottom:5px">Color acento</span>
+      <input type="color" id="tw-accent" value="${tweaks.accentColor}"
+        style="width:100%;height:32px;border:1px solid #d6e8dc;border-radius:6px;padding:2px;cursor:pointer;background:#fff">
+    </label>
+    <label style="display:block;margin-bottom:10px">
+      <span style="display:block;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.5px;color:#8aab96;margin-bottom:5px">Color sidebar</span>
+      <input type="color" id="tw-sidebar" value="${tweaks.sidebarColor}"
+        style="width:100%;height:32px;border:1px solid #d6e8dc;border-radius:6px;padding:2px;cursor:pointer;background:#fff">
+    </label>
+    <label style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;cursor:pointer">
+      <span style="font-size:12.5px">Filas compactas</span>
+      <input type="checkbox" id="tw-compact" ${tweaks.compactRows ? 'checked' : ''} style="width:15px;height:15px;accent-color:var(--accent)">
+    </label>
+    <label style="display:flex;align-items:center;justify-content:space-between;cursor:pointer">
+      <span style="font-size:12.5px">Badge "Vie" en viernes</span>
+      <input type="checkbox" id="tw-fri" ${tweaks.showFriTag ? 'checked' : ''} style="width:15px;height:15px;accent-color:var(--accent)">
+    </label>
+  `;
+  document.body.appendChild(tweakPanel);
+
+  document.getElementById('tweak-close').addEventListener('click', () => {
+    tweakPanel.style.display = 'none';
+    window.parent.postMessage({ type: '__edit_mode_dismissed' }, '*');
+  });
+
+  const post = () => window.parent.postMessage({ type: '__edit_mode_set_keys', edits: tweaks }, '*');
+
+  document.getElementById('tw-accent').addEventListener('input', e => {
+    tweaks.accentColor = e.target.value;
+    applyTweaks(tweaks); post();
+  });
+  document.getElementById('tw-sidebar').addEventListener('input', e => {
+    tweaks.sidebarColor = e.target.value;
+    applyTweaks(tweaks); post();
+  });
+  document.getElementById('tw-compact').addEventListener('change', e => {
+    tweaks.compactRows = e.target.checked;
+    applyTweaks(tweaks); post();
+  });
+  document.getElementById('tw-fri').addEventListener('change', e => {
+    tweaks.showFriTag = e.target.checked;
+    applyTweaks(tweaks); post();
+  });
+}
+
+window.addEventListener('message', e => {
+  if (e.data && e.data.type === '__activate_edit_mode') {
+    buildTweakPanel();
+    tweakPanel.style.display = 'block';
+  }
+  if (e.data && e.data.type === '__deactivate_edit_mode' && tweakPanel) {
+    tweakPanel.style.display = 'none';
+  }
+});
+window.parent.postMessage({ type: '__edit_mode_available' }, '*');
+
+/* ── BOOT ────────────────────────────────────────────────── */
+renderTable();
+calcTotals();
+refreshPeriod();
+</script>
+</body>
+</html>
